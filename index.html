@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>FLOWLY — Votre bulle dans le chaos</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Raleway:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ─── RESET ─── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a2e26;font-family:'Inter',sans-serif;display:flex;align-items:center;justify-content:center;}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 90% 70% at 50% 50%,rgba(78,207,176,.18),rgba(30,70,50,.3) 55%,transparent 80%);pointer-events:none;}
+
+/* ─── PHONE SHELL ─── */
+.phone{position:relative;width:375px;height:812px;flex-shrink:0;}
+@media(max-height:870px){.phone{transform:scale(.9);transform-origin:center;}}
+@media(max-height:780px){.phone{transform:scale(.8);transform-origin:center;}}
+@media(max-height:700px){.phone{transform:scale(.72);transform-origin:center;}}
+
+.casing{position:absolute;top:-16px;bottom:-16px;left:-12px;right:-12px;border-radius:62px;
+  background:linear-gradient(148deg,#2e3330 0%,#1b1f1d 40%,#0f1210 100%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.09),0 40px 100px rgba(0,0,0,.92),
+  inset 0 1.5px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.5);}
+/* right buttons */
+.casing::before{content:'';position:absolute;right:-3px;top:138px;width:3px;height:62px;
+  background:linear-gradient(180deg,#191919,#2c2c2c 50%,#191919);border-radius:0 3px 3px 0;
+  box-shadow:0 74px 0 #232323,0 138px 0 #232323;}
+/* left button */
+.casing::after{content:'';position:absolute;left:-3px;top:174px;width:3px;height:90px;
+  background:linear-gradient(180deg,#191919,#2c2c2c 50%,#191919);border-radius:3px 0 0 3px;}
+
+.bezel{position:absolute;top:-5px;bottom:-5px;left:-2px;right:-2px;border-radius:52px;background:#090d0b;}
+.glass{position:absolute;inset:0;border-radius:44px;overflow:hidden;background:#0c1c14;isolation:isolate;}
+
+/* notch */
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:140px;height:32px;
+  background:#090d0b;border-radius:0 0 22px 22px;z-index:1000;
+  display:flex;align-items:center;justify-content:center;gap:10px;}
+.notch-pill{width:54px;height:5px;border-radius:3px;background:#131712;}
+.notch-cam{width:10px;height:10px;border-radius:50%;background:#131712;border:1px solid rgba(255,255,255,.05);}
+
+/* status bar */
+.sbar{position:absolute;top:32px;left:0;right:0;height:20px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 22px;z-index:999;
+  font-size:11px;font-weight:600;color:rgba(255,255,255,.9);pointer-events:none;}
+.sb-r{display:flex;gap:5px;align-items:center;}
+
+/* ─── SCREEN ENGINE ─── */
+.sw{position:absolute;inset:0;border-radius:44px;overflow:hidden;}
+.sc{position:absolute;inset:0;display:flex;flex-direction:column;
+  opacity:0;pointer-events:none;
+  transition:opacity .28s ease,transform .28s ease;
+  transform:translateX(20px);overflow:hidden;}
+.sc.active{opacity:1;pointer-events:all;transform:translateX(0);}
+.sc.out{opacity:0;transform:translateX(-20px);}
+
+/* ─── BOTTOM NAV ─── */
+.nav{position:absolute;bottom:0;left:0;right:0;height:64px;
+  background:rgba(5,9,7,.97);border-top:1px solid rgba(255,255,255,.08);
+  display:flex;align-items:center;justify-content:space-around;z-index:800;padding-bottom:4px;}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  background:none;border:none;cursor:pointer;color:rgba(255,255,255,.42);
+  font-size:9.5px;font-family:'Inter',sans-serif;font-weight:500;padding:6px 2px;transition:color .18s;}
+.nb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.nb.on{color:#4ECFB0;}
+
+/* ─── TOAST ─── */
+.toast{position:absolute;bottom:74px;left:50%;transform:translateX(-50%) translateY(8px);
+  background:rgba(10,22,16,.97);border:1px solid rgba(78,207,176,.22);border-radius:30px;
+  padding:9px 18px;color:#fff;font-size:11px;font-weight:500;
+  opacity:0;transition:all .24s ease;z-index:2000;white-space:nowrap;
+  pointer-events:none;backdrop-filter:blur(20px);}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* ════════ SPLASH ════════ */
+#splash{background:#1a2e26;align-items:center;justify-content:center;}
+.sp-logo{width:185px;height:185px;border-radius:50%;overflow:hidden;margin-bottom:18px;
+  animation:breathe 3s ease-in-out infinite;
+  box-shadow:0 0 0 2px rgba(78,207,176,.3),0 0 50px rgba(78,207,176,.22);}
+.sp-logo img{width:100%;height:100%;object-fit:contain;background:#000;}
+@keyframes breathe{
+  0%,100%{box-shadow:0 0 0 2px rgba(78,207,176,.25),0 0 35px rgba(78,207,176,.15);}
+  50%{box-shadow:0 0 0 4px rgba(78,207,176,.4),0 0 65px rgba(78,207,176,.38);}}
+.sp-name{font-family:'Raleway',sans-serif;font-size:30px;font-weight:900;letter-spacing:7px;color:#fff;}
+.sp-tag{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:.6px;margin-top:2px;}
+.sp-bar{position:absolute;bottom:50px;width:100px;height:2px;border-radius:1px;
+  background:rgba(255,255,255,.06);overflow:hidden;}
+.sp-fill{height:100%;background:#4ECFB0;border-radius:1px;animation:spload 2.3s ease forwards;}
+@keyframes spload{from{width:0}to{width:100%}}
+
+/* ════════ ONBOARDING ════════ */
+#onboard{justify-content:flex-end;}
+.ob-bg{position:absolute;inset:-2px;background-size:cover;background-position:center;
+  filter:brightness(.42) saturate(.85);z-index:0;}
+.ob-over{position:absolute;inset:0;z-index:1;
+  background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.3) 45%,rgba(12,28,20,.88) 72%,rgba(12,28,20,1) 100%);}
+.ob-body{position:relative;z-index:10;padding:0 28px 50px;text-align:center;}
+.ob-logo-ring{width:130px;height:130px;border-radius:50%;overflow:hidden;margin:0 auto 14px;
+  box-shadow:0 0 0 2px rgba(78,207,176,.35),0 0 30px rgba(78,207,176,.25);}
+.ob-logo-ring img{width:100%;height:100%;object-fit:contain;background:#000;}
+.ob-appname{font-family:'Raleway',sans-serif;font-size:22px;font-weight:900;letter-spacing:5px;color:#fff;margin-bottom:3px;}
+.ob-apptag{font-size:10px;color:rgba(255,255,255,.5);margin-bottom:24px;}
+.ob-headline{font-family:'Raleway',sans-serif;font-size:26px;font-weight:700;color:#fff;margin-bottom:30px;}
+.btn-teal{width:100%;padding:15px;border-radius:40px;border:none;background:#4ECFB0;
+  color:#04200f;font-family:'Raleway',sans-serif;font-size:13px;font-weight:900;
+  letter-spacing:2px;text-transform:uppercase;cursor:pointer;
+  box-shadow:0 4px 20px rgba(78,207,176,.3);transition:transform .14s;}
+.btn-teal:active{transform:scale(.97);}
+
+/* ════════ HOME MAP ════════ */
+#home{background:#0e1411;}
+.map-wrap{flex:1;position:relative;overflow:hidden;}
+/* search bar — positioned lower, not at top */
+.map-search{position:absolute;top:118px;left:14px;right:14px;z-index:50;
+  display:flex;gap:8px;align-items:center;}
+.map-inp{flex:1;height:42px;
+  background:rgba(30,42,36,.96);border:none;border-radius:26px;
+  padding:0 18px;color:rgba(255,255,255,.88);font-size:12px;
+  font-family:'Inter',sans-serif;outline:none;
+  box-shadow:0 3px 16px rgba(0,0,0,.5);}
+.map-inp::placeholder{color:rgba(255,255,255,.38);}
+.map-ic{width:42px;height:42px;border-radius:50%;
+  background:rgba(30,42,36,.96);display:flex;align-items:center;justify-content:center;
+  cursor:pointer;flex-shrink:0;box-shadow:0 3px 16px rgba(0,0,0,.5);}
+/* pins */
+.gpin{position:absolute;transform:translate(-50%,-50%);cursor:pointer;z-index:20;}
+.gpin-dot{width:11px;height:11px;border-radius:50%;background:#4ECFB0;
+  box-shadow:0 0 0 3px rgba(78,207,176,.28),0 0 14px rgba(78,207,176,.65);
+  transition:transform .2s;}
+.gpin:hover .gpin-dot{transform:scale(1.6);}
+.gpin-pulse{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(78,207,176,.6);
+  animation:gpulse 2.3s infinite;}
+@keyframes gpulse{
+  0%{opacity:.8;transform:translate(-50%,-50%) scale(.6);}
+  100%{opacity:0;transform:translate(-50%,-50%) scale(2.3);}}
+.gpin-me .gpin-dot{background:#4a8fd4;
+  box-shadow:0 0 0 3px rgba(74,143,212,.32),0 0 14px rgba(74,143,212,.7);}
+
+/* ════════ EXPLORER ════════ */
+#explorer{background:#000;}
+.exp-scroll{flex:1;overflow-y:auto;padding:90px 16px 8px;scrollbar-width:none;}
+.exp-scroll::-webkit-scrollbar{display:none;}
+
+.exp-top-search{display:flex;gap:8px;margin-bottom:16px;}
+.exp-inp{flex:1;height:44px;background:rgba(255,255,255,.07);
+  border:1.5px solid rgba(255,255,255,.14);border-radius:26px;
+  padding:0 16px;color:#fff;font-size:12px;letter-spacing:1px;
+  font-family:'Inter',sans-serif;outline:none;}
+.exp-inp::placeholder{color:rgba(255,255,255,.3);}
+.exp-search-btn{width:44px;height:44px;border-radius:50%;
+  background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.14);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+
+.sec-title{font-size:14px;font-weight:800;color:#fff;letter-spacing:.4px;margin:14px 0 6px;}
+.sec-sub{font-size:11px;font-weight:700;color:#fff;letter-spacing:.4px;margin:12px 0 8px;}
+
+/* density — 3 big coloured buttons exactly like Figma */
+.dens-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.d-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;padding:14px 4px;border-radius:14px;border:none;cursor:pointer;
+  font-size:11px;font-weight:800;letter-spacing:.5px;color:#fff;transition:filter .15s;}
+.d-btn svg{width:26px;height:26px;fill:#fff;}
+.d-calme{background:#4ECFB0;color:#04200f;}
+.d-calme svg{fill:#04200f;}
+.d-normal{background:#C8A44A;}
+.d-bonde{background:#C84B4B;}
+.d-btn.sel{outline:3px solid #fff;outline-offset:-3px;}
+
+/* interest — like Figma coloured rounded tiles */
+.int-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.i-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:5px;padding:13px 4px;border-radius:13px;
+  border:2.5px solid transparent;cursor:pointer;
+  font-size:9px;font-weight:800;letter-spacing:.4px;color:#fff;text-align:center;
+  transition:all .15s;min-height:70px;}
+.i-chip svg{width:22px;height:22px;}
+.i-artisan{background:#1a5cbf;}
+.i-plage{background:#1a8faa;border-color:rgba(78,207,176,.55);}
+.i-monument{background:rgba(255,255,255,.1);}
+.i-chip.sel{border-color:#fff !important;}
+
+/* prix toggle — exact Figma style */
+.prix-row{display:grid;grid-template-columns:1fr 1fr;gap:0;
+  background:rgba(255,255,255,.05);border-radius:40px;padding:3px;margin-bottom:14px;}
+.pr-btn{display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:13px 8px;border-radius:36px;border:none;cursor:pointer;
+  font-size:11px;font-weight:800;letter-spacing:.5px;
+  background:transparent;color:rgba(255,255,255,.4);transition:all .2s;}
+.pr-btn svg{width:20px;height:20px;fill:currentColor;}
+.pr-btn.sel{background:#4ECFB0;color:#04200f;box-shadow:0 2px 12px rgba(78,207,176,.3);}
+
+/* distance */
+.dist-rng{width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;outline:none;
+  background:linear-gradient(to right,#4ECFB0 35%,rgba(255,255,255,.12) 35%);
+  margin:10px 0 4px;cursor:pointer;}
+.dist-rng::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;
+  border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5);cursor:pointer;}
+.dist-labels{display:flex;justify-content:space-between;font-size:10px;color:rgba(255,255,255,.35);}
+
+/* route button */
+.route-btn{width:100%;margin-top:14px;padding:16px;border-radius:40px;border:none;
+  background:#4ECFB0;color:#04200f;font-family:'Raleway',sans-serif;
+  font-size:12px;font-weight:900;letter-spacing:2px;text-transform:uppercase;
+  cursor:pointer;box-shadow:0 4px 16px rgba(78,207,176,.28);transition:transform .14s;}
+.route-btn:active{transform:scale(.97);}
+
+/* ════════ PROFILE ════════ */
+#profile{background:#090e0c;}
+.prof-scroll{flex:1;overflow-y:auto;padding-bottom:68px;scrollbar-width:none;}
+.prof-scroll::-webkit-scrollbar{display:none;}
+.prof-head{display:flex;align-items:center;gap:14px;padding:56px 18px 18px;}
+.prof-av{width:56px;height:56px;border-radius:50%;
+  border:2px solid #4ECFB0;background:rgba(78,207,176,.1);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;font-weight:700;color:#4ECFB0;
+  flex-shrink:0;font-family:'Raleway',sans-serif;}
+.prof-name{font-size:17px;font-weight:700;color:#fff;}
+.prof-handle{font-size:11px;color:#4ECFB0;margin-top:2px;}
+.pdiv{height:1px;background:linear-gradient(90deg,transparent,rgba(78,207,176,.2),transparent);margin:0 16px 12px;}
+.psec{margin:0 14px 10px;background:rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.07);border-radius:14px;overflow:hidden;}
+.psec-t{padding:11px 14px 6px;font-size:9px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;color:#4ECFB0;display:flex;align-items:center;gap:6px;}
+.psec-t svg{width:11px;height:11px;stroke:#4ECFB0;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.pi{display:flex;align-items:center;gap:10px;padding:10px 14px;
+  border-top:1px solid rgba(255,255,255,.04);cursor:pointer;transition:background .15s;}
+.pi:hover{background:rgba(255,255,255,.03);}
+.pi-ico{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.07);
+  display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.pi-lbl{font-size:12px;color:#fff;flex:1;}
+.pi-sub{font-size:9px;color:rgba(255,255,255,.35);margin-top:1px;}
+.pi-arr{color:rgba(255,255,255,.2);font-size:15px;}
+.pi-tag{font-size:8px;font-weight:700;padding:2px 8px;border-radius:20px;
+  background:rgba(78,207,176,.1);color:#4ECFB0;border:1px solid rgba(78,207,176,.22);}
+
+/* ════════ AUTH (Connexion / Inscription) ════════ */
+#connexion,#inscription{justify-content:flex-end;}
+.auth-bg{position:absolute;inset:-2px;background-size:cover;background-position:center;
+  filter:brightness(.65) saturate(.9);z-index:0;}
+.auth-over{position:absolute;inset:0;z-index:1;
+  background:linear-gradient(180deg,rgba(0,0,0,.08) 0%,rgba(0,0,0,.2) 40%,rgba(12,28,20,.85) 75%,rgba(12,28,20,1) 100%);}
+.auth-body{position:relative;z-index:10;width:100%;
+  display:flex;flex-direction:column;align-items:center;
+  padding:0 28px 44px;}
+.auth-logo-ring{width:155px;height:155px;border-radius:50%;overflow:hidden;margin-bottom:12px;
+  box-shadow:0 0 0 2.5px rgba(78,207,176,.4),0 0 30px rgba(78,207,176,.22);}
+.auth-logo-ring img{width:100%;height:100%;object-fit:contain;background:#000;}
+.auth-appname{font-family:'Raleway',sans-serif;font-size:24px;font-weight:900;
+  letter-spacing:5px;color:#fff;margin-bottom:2px;}
+.auth-apptag{font-size:10px;color:rgba(255,255,255,.55);margin-bottom:24px;}
+.auth-section{font-size:13px;color:rgba(255,255,255,.8);font-weight:400;
+  letter-spacing:.3px;margin-bottom:14px;}
+/* fields — green glassmorphism like Figma */
+.auth-field{width:100%;height:52px;
+  background:rgba(78,207,176,.18);
+  border:none;border-radius:30px;padding:0 22px;
+  color:#fff;font-size:14px;font-weight:500;
+  font-family:'Inter',sans-serif;outline:none;margin-bottom:11px;
+  backdrop-filter:blur(8px);}
+.auth-field::placeholder{color:rgba(255,255,255,.7);font-weight:500;}
+.auth-field-wrap{position:relative;width:100%;margin-bottom:11px;}
+.auth-field-wrap .auth-field{margin-bottom:0;}
+.auth-field-arrow{position:absolute;right:20px;top:50%;transform:translateY(-50%);
+  color:rgba(255,255,255,.55);font-size:17px;pointer-events:none;}
+.auth-switch{font-size:12px;color:rgba(255,255,255,.65);background:none;border:none;
+  cursor:pointer;font-family:'Inter',sans-serif;margin-top:10px;letter-spacing:.2px;}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="casing"></div>
+  <div class="bezel"></div>
+  <div class="glass">
+
+    <!-- notch -->
+    <div class="notch"><div class="notch-pill"></div><div class="notch-cam"></div></div>
+
+    <!-- status bar -->
+    <div class="sbar">
+      <span>9:41</span>
+      <div class="sb-r">
+        <svg width="14" height="10" viewBox="0 0 18 12" fill="rgba(255,255,255,.88)">
+          <rect x="0" y="6" width="3" height="6" rx=".6"/>
+          <rect x="5" y="4" width="3" height="8" rx=".6"/>
+          <rect x="10" y="2" width="3" height="10" rx=".6"/>
+          <rect x="15" y="0" width="3" height="12" rx=".6"/>
+        </svg>
+        <svg width="15" height="10" viewBox="0 0 20 14" fill="none" stroke="rgba(255,255,255,.88)" stroke-width="1.8" stroke-linecap="round">
+          <path d="M1 4C5.5.2 14.5.2 19 4"/><path d="M3.5 7C6.8 4 13.2 4 16.5 7"/>
+          <path d="M6.5 10C8.3 8.2 11.7 8.2 13.5 10"/>
+          <circle cx="10" cy="13" r="1" fill="rgba(255,255,255,.88)" stroke="none"/>
+        </svg>
+        <svg width="23" height="11" viewBox="0 0 25 12" fill="none">
+          <rect x=".5" y=".5" width="20" height="11" rx="2.5" stroke="rgba(255,255,255,.5)"/>
+          <rect x="21.5" y="3.5" width="2.5" height="5" rx="1" fill="rgba(255,255,255,.5)"/>
+          <rect x="1.5" y="1.5" width="15" height="9" rx="1.5" fill="rgba(255,255,255,.88)"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="sw">
+
+      <!-- ▓▓ SPLASH ▓▓ -->
+      <div class="sc active" id="splash">
+        <div style="width: 200px; height: auto; margin: 0 auto; animation: breathe 3s ease-in-out infinite;">
+          <img src="logo.jpeg" alt="FLOWLY" style="width: 100%; height: auto; object-fit: contain;">
+        </div>
+        <div class="sp-bar"><div class="sp-fill"></div></div>
+      </div>
+
+      <!-- ▓▓ ONBOARDING ▓▓ -->
+      <div class="sc" id="onboard">
+          <div class="auth-bg" style="opacity: 0.5;">
+            <img src="unsplash_SHoPf3eUKps.png" style="width: 100%; height: 100%; object-fit: cover;">
+          </div>
+        <div class="ob-over"></div>
+        <div class="ob-body">
+          <div class="ob-headline">Fuyez la foule</div>
+          <button class="btn-teal" onclick="GO('home')">DÉCOUVRIR</button>
+        </div>
+      </div>
+
+      <!-- ▓▓ HOME — CARTE ▓▓ -->
+      <div class="sc" id="home">
+        <div class="map-wrap">
+          <!-- dark city map SVG -->
+          <svg viewBox="0 0 375 700" xmlns="http://www.w3.org/2000/svg"
+            style="position:absolute;inset:0;width:100%;height:100%;" preserveAspectRatio="xMidYMid slice">
+            <rect width="375" height="700" fill="#111917"/>
+            <!-- water -->
+            <path d="M190 440 Q260 410 345 455 Q385 475 375 560 L375 700 L145 700 L130 575 Q155 492 190 440Z" fill="#0d1e1a"/>
+            <ellipse cx="280" cy="510" rx="110" ry="80" fill="#0d1e1a"/>
+            <!-- parks -->
+            <ellipse cx="75" cy="210" rx="38" ry="28" fill="#13201b"/>
+            <ellipse cx="305" cy="155" rx="28" ry="20" fill="#13201b"/>
+            <rect x="138" y="328" width="52" height="42" rx="5" fill="#13201b"/>
+            <!-- major roads -->
+            <g stroke="#212e29" fill="none">
+              <line x1="0" y1="85" x2="375" y2="87" stroke-width="9"/>
+              <line x1="0" y1="162" x2="375" y2="164" stroke-width="7"/>
+              <line x1="0" y1="240" x2="375" y2="238" stroke-width="9"/>
+              <line x1="0" y1="316" x2="375" y2="318" stroke-width="7"/>
+              <line x1="0" y1="392" x2="375" y2="390" stroke-width="9"/>
+              <line x1="0" y1="468" x2="375" y2="470" stroke-width="7"/>
+              <line x1="0" y1="545" x2="375" y2="543" stroke-width="8"/>
+              <line x1="54" y1="0" x2="52" y2="700" stroke-width="9"/>
+              <line x1="112" y1="0" x2="114" y2="440" stroke-width="7"/>
+              <line x1="172" y1="0" x2="170" y2="700" stroke-width="9"/>
+              <line x1="232" y1="0" x2="234" y2="700" stroke-width="7"/>
+              <line x1="292" y1="0" x2="290" y2="430" stroke-width="9"/>
+              <line x1="344" y1="0" x2="342" y2="700" stroke-width="7"/>
+            </g>
+            <!-- road highlights -->
+            <g stroke="#303f3a" fill="none">
+              <line x1="0" y1="85" x2="375" y2="87" stroke-width="1.5"/>
+              <line x1="0" y1="240" x2="375" y2="238" stroke-width="1.5"/>
+              <line x1="0" y1="392" x2="375" y2="390" stroke-width="1.5"/>
+              <line x1="54" y1="0" x2="52" y2="700" stroke-width="1.5"/>
+              <line x1="172" y1="0" x2="170" y2="700" stroke-width="1.5"/>
+              <line x1="292" y1="0" x2="290" y2="430" stroke-width="1.5"/>
+            </g>
+            <!-- diagonal -->
+            <path d="M0 290 Q85 258 168 278 Q248 298 315 248 Q354 220 375 205"
+              stroke="#212e29" stroke-width="10" fill="none"/>
+            <path d="M0 290 Q85 258 168 278 Q248 298 315 248 Q354 220 375 205"
+              stroke="#303f3a" stroke-width="1.5" fill="none"/>
+            <!-- buildings -->
+            <g fill="#182220" stroke="#1e2c27" stroke-width=".5">
+              <rect x="8" y="8" width="40" height="72" rx="2"/>
+              <rect x="56" y="8" width="52" height="72" rx="2"/>
+              <rect x="116" y="8" width="50" height="72" rx="2"/>
+              <rect x="178" y="8" width="48" height="72" rx="2"/>
+              <rect x="238" y="8" width="48" height="72" rx="2"/>
+              <rect x="298" y="8" width="38" height="72" rx="2"/>
+              <rect x="348" y="8" width="22" height="72" rx="2"/>
+              <rect x="8" y="94" width="40" height="62" rx="2"/>
+              <rect x="56" y="94" width="52" height="62" rx="2"/>
+              <rect x="116" y="94" width="50" height="62" rx="2"/>
+              <rect x="178" y="94" width="48" height="62" rx="2"/>
+              <rect x="238" y="94" width="48" height="62" rx="2"/>
+              <rect x="298" y="94" width="38" height="62" rx="2"/>
+              <rect x="348" y="94" width="22" height="62" rx="2"/>
+              <rect x="8" y="170" width="40" height="64" rx="2"/>
+              <rect x="56" y="170" width="52" height="64" rx="2"/>
+              <rect x="116" y="170" width="50" height="64" rx="2"/>
+              <rect x="178" y="170" width="48" height="64" rx="2"/>
+              <rect x="238" y="170" width="48" height="64" rx="2"/>
+              <rect x="298" y="170" width="38" height="64" rx="2"/>
+              <rect x="8" y="248" width="40" height="62" rx="2"/>
+              <rect x="56" y="248" width="52" height="62" rx="2"/>
+              <rect x="116" y="248" width="50" height="62" rx="2"/>
+              <rect x="178" y="248" width="48" height="62" rx="2"/>
+              <rect x="238" y="248" width="48" height="62" rx="2"/>
+              <rect x="298" y="248" width="38" height="62" rx="2"/>
+              <rect x="8" y="324" width="40" height="62" rx="2"/>
+              <rect x="56" y="324" width="52" height="62" rx="2"/>
+              <rect x="116" y="324" width="50" height="62" rx="2"/>
+              <rect x="178" y="324" width="48" height="62" rx="2"/>
+              <rect x="238" y="324" width="48" height="62" rx="2"/>
+              <rect x="8" y="400" width="40" height="62" rx="2"/>
+              <rect x="56" y="400" width="52" height="62" rx="2"/>
+              <rect x="116" y="400" width="50" height="62" rx="2"/>
+              <rect x="178" y="400" width="48" height="62" rx="2"/>
+            </g>
+          </svg>
+
+          <!-- glowing pins -->
+          <div class="gpin" style="left:20%;top:26%;">
+            <div class="gpin-pulse"></div>
+            <div class="gpin-dot" onclick="TOAST('🌿 Jardin Zen — Très calme')"></div>
+          </div>
+          <div class="gpin" style="left:54%;top:17%;">
+            <div class="gpin-dot" onclick="TOAST('📚 Médiathèque — Calme')"></div>
+          </div>
+          <div class="gpin" style="left:38%;top:40%;">
+            <div class="gpin-pulse"></div>
+            <div class="gpin-dot" onclick="TOAST('🎨 Galerie — Peu fréquenté')"></div>
+          </div>
+          <div class="gpin" style="left:72%;top:34%;">
+            <div class="gpin-dot" onclick="TOAST('🌳 Parc Nord — Calme')"></div>
+          </div>
+          <div class="gpin" style="left:28%;top:56%;">
+            <div class="gpin-pulse"></div>
+            <div class="gpin-dot" onclick="TOAST('☀️ Terrasse — Modéré')"></div>
+          </div>
+          <div class="gpin" style="left:62%;top:52%;">
+            <div class="gpin-dot" onclick="TOAST('🏛️ Musée — Calme')"></div>
+          </div>
+          <div class="gpin" style="left:14%;top:68%;">
+            <div class="gpin-dot" onclick="TOAST('🌿 Arboretum — Très calme')"></div>
+          </div>
+          <div class="gpin" style="left:82%;top:60%;">
+            <div class="gpin-dot" onclick="TOAST('🏞️ Belvédère — Calme')"></div>
+          </div>
+          <!-- me -->
+          <div class="gpin gpin-me" style="left:47%;top:64%;">
+            <div class="gpin-dot"></div>
+          </div>
+
+          <!-- search bar — lower position -->
+          <div class="map-search">
+            <input class="map-inp" placeholder="Rechercher votre bulle…">
+            <div class="map-ic">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+                stroke="rgba(255,255,255,.6)" stroke-width="2.5" stroke-linecap="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="nav">
+          <button class="nb on" onclick="GO('home')">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Home
+          </button>
+          <button class="nb" onclick="GO('explorer')">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            Explorer
+          </button>
+          <button class="nb" onclick="requireAuth()">
+            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Profil
+          </button>
+        </div>
+      </div>
+
+      <!-- ▓▓ EXPLORER ▓▓ -->
+      <div class="sc" id="explorer">
+        <div class="exp-scroll">
+          <div class="exp-top-search">
+            <input class="exp-inp" placeholder="EXPLORER......">
+            <div class="exp-search-btn">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
+                stroke="rgba(255,255,255,.55)" stroke-width="2.5" stroke-linecap="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="sec-title">FILTREZ VOS ENVIES</div>
+          <div class="sec-sub">DENSITE DE LA FOULE</div>
+
+          <div class="dens-row">
+            <button class="d-btn d-calme sel" id="d-calme" onclick="setDens('calme')">
+              <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              CALME
+            </button>
+            <button class="d-btn d-normal" id="d-normal" onclick="setDens('normal')">
+              <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              NORMAL
+            </button>
+            <button class="d-btn d-bonde" id="d-bonde" onclick="setDens('bonde')">
+              <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="18" cy="7" r="3"/></svg>
+              BONDE
+            </button>
+          </div>
+
+          <div class="sec-sub">CENTRE D'INTÉRET</div>
+          <div class="int-row">
+            <div class="i-chip i-artisan sel" onclick="this.classList.toggle('sel')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+              </svg>
+              ARTISAN LOCAL
+            </div>
+            <div class="i-chip i-plage sel" onclick="this.classList.toggle('sel')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+                <path d="M3 17l3-8 4 6 3-4 4 6"/><path d="M21 17H3"/>
+              </svg>
+              PLAGE
+            </div>
+            <div class="i-chip i-monument" onclick="this.classList.toggle('sel')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+                <rect x="8" y="2" width="8" height="4" rx="1"/>
+                <path d="M4 22V10l8-6 8 6v12"/><line x1="4" y1="22" x2="20" y2="22"/>
+              </svg>
+              MONUMENT HISTORIQUE
+            </div>
+          </div>
+
+          <div class="sec-sub">PRIX</div>
+          <div class="prix-row">
+            <button class="pr-btn" id="pr-payant" onclick="setPrix('payant')">
+              <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path d="M12 6v2m0 8v2m-4-6h8"/></svg>
+              PAYANT
+            </button>
+            <button class="pr-btn sel" id="pr-gratuit" onclick="setPrix('gratuit')">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+              GRATUIT
+            </button>
+          </div>
+
+          <div class="sec-sub">DISTANCE</div>
+          <input type="range" class="dist-rng" id="distRng"
+            min="50" max="500" value="200" step="50" oninput="updDist(this)">
+          <div class="dist-labels">
+            <span>50m</span><span id="distMid">200m</span><span>500m</span>
+          </div>
+
+          <button class="route-btn" onclick="TOAST('✦ Itinéraire anti-foule généré !')">
+            CHOISISSEZ VOTRE CHEMIN
+          </button>
+        </div>
+
+        <div class="nav">
+          <button class="nb" onclick="GO('home')">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Home
+          </button>
+          <button class="nb on" onclick="GO('explorer')">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            Explorer
+          </button>
+          <button class="nb" onclick="requireAuth()">
+            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Profil
+          </button>
+        </div>
+      </div>
+
+      <!-- ▓▓ PROFILE ▓▓ -->
+      <div class="sc" id="profile">
+        <div class="prof-scroll">
+          <div class="prof-head">
+            <div class="prof-av">PM</div>
+            <div>
+              <div class="prof-name">PseudoMagnifique</div>
+              <div class="prof-handle">@pseudomagnifique</div>
+            </div>
+          </div>
+          <div class="pdiv"></div>
+          <div class="psec">
+            <div class="psec-t">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Historique
+            </div>
+            <div class="pi" onclick="TOAST('Jardin Zen — visité il y a 2h')">
+              <div class="pi-ico">🌿</div>
+              <div><div class="pi-lbl">Lieu 1</div><div class="pi-sub">Jardin Zen · il y a 2h</div></div>
+              <div class="pi-arr">›</div>
+            </div>
+            <div class="pi" onclick="TOAST('Médiathèque — visité hier')">
+              <div class="pi-ico">📚</div>
+              <div><div class="pi-lbl">Lieu 2</div><div class="pi-sub">Médiathèque · hier</div></div>
+              <div class="pi-arr">›</div>
+            </div>
+          </div>
+          <div class="psec">
+            <div class="psec-t">
+              <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Favoris
+            </div>
+            <div class="pi" onclick="TOAST('Terrasse Belvédère — favori')">
+              <div class="pi-ico">☀️</div>
+              <div><div class="pi-lbl">Lieu 3</div><div class="pi-sub">Terrasse Belvédère</div></div>
+              <div class="pi-tag">Favori</div>
+            </div>
+            <div class="pi" onclick="TOAST('Musée Beaux-Arts — favori')">
+              <div class="pi-ico">🏛️</div>
+              <div><div class="pi-lbl">Lieu 4</div><div class="pi-sub">Musée Beaux-Arts</div></div>
+              <div class="pi-tag">Favori</div>
+            </div>
+          </div>
+          <div style="padding:14px 14px 24px;">
+            <button onclick="logout()"
+              style="width:100%;padding:13px;border-radius:30px;
+              border:1px solid rgba(224,82,82,.3);background:rgba(224,82,82,.07);
+              color:#E05252;font-family:'Inter',sans-serif;font-size:11px;font-weight:600;cursor:pointer;">
+              Se déconnecter
+            </button>
+          </div>
+        </div>
+        <div class="nav">
+          <button class="nb" onclick="GO('home')">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Home
+          </button>
+          <button class="nb" onclick="GO('explorer')">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+            Explorer
+          </button>
+          <button class="nb on">
+            <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Profil
+          </button>
+        </div>
+      </div>
+
+<div class="sc" id="connexion">
+        <div class="auth-bg" style="opacity: 0.5;">
+          <img src="unsplash_SHoPf3eUKps.png" style="width: 100%; height: 100%; object-fit: cover;">
+        </div>
+        <div class="auth-over"></div>
+        <div class="auth-body">
+
+          <div class="auth-appname">FLOWLY</div>
+          <div class="auth-apptag">VOTRE BULLE DANS LE CHAOS</div>
+          
+          <div class="auth-section">Bon retour !</div>
+          
+          <div class="auth-field-wrap">
+            <input type="email" id="lMail" class="auth-field" placeholder="Email">
+          </div>
+          <div class="auth-field-wrap">
+            <input type="password" id="lPass" class="auth-field" placeholder="Mot de passe">
+          </div>
+          
+          <button class="btn-teal" style="margin-top:15px;" onclick="doLogin()">SE CONNECTER</button>
+          
+          <button class="auth-switch" onclick="GO('inscription')">Pas encore de compte ? S'inscrire</button>
+        </div>
+      </div>
+
+      <div class="sc" id="inscription">
+        <div class="auth-bg" style="opacity: 0.5;">
+          <img src="unsplash_SHoPf3eUKps.png" style="width: 100%; height: 100%; object-fit: cover;">
+        </div>
+        <div class="auth-over"></div>
+        <div class="auth-body">
+          <div class="auth-appname">FLOWLY</div>
+          <div class="auth-apptag">VOTRE BULLE DANS LE CHAOS</div>
+          
+          <div class="auth-section">Rejoignez-nous</div>
+          
+          <div class="auth-field-wrap">
+            <input type="text" id="rName" class="auth-field" placeholder="Prénom">
+          </div>
+          <div class="auth-field-wrap">
+            <input type="email" id="rMail" class="auth-field" placeholder="Email">
+          </div>
+          <div class="auth-field-wrap">
+            <input type="password" id="rPass" class="auth-field" placeholder="Mot de passe">
+          </div>
+          
+          <button class="btn-teal" style="margin-top:15px;" onclick="doRegister()">CRÉER MON COMPTE</button>
+          
+          <button class="auth-switch" onclick="GO('connexion')">Déjà un compte ? Se connecter</button>
+        </div>
+      </div><!-- /sw -->
+    <div class="toast" id="toast"></div>
+  </div><!-- /glass -->
+</div><!-- /phone -->
+
+<script>
+let cur = 'splash';
+let loggedIn = false;
+let toastT;
+
+function GO(id) {
+  if (cur === id) return;
+  const p = document.getElementById(cur);
+  const n = document.getElementById(id);
+  p.classList.remove('active'); p.classList.add('out');
+  setTimeout(() => p.classList.remove('out'), 320);
+  n.classList.add('active');
+  cur = id;
+}
+
+// Splash → Onboard
+setTimeout(() => GO('onboard'), 2500);
+
+function TOAST(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 2300);
+}
+
+// Profile requires auth
+function requireAuth() {
+  if (loggedIn) {
+    GO('profile');
+  } else {
+    TOAST('Connectez-vous pour accéder au profil');
+    setTimeout(() => GO('connexion'), 600);
+  }
+}
+
+function logout() {
+  loggedIn = false;
+  TOAST('Déconnecté');
+  setTimeout(() => GO('home'), 600);
+}
+
+function doLogin() {
+  const m = document.getElementById('lMail').value.trim();
+  const p = document.getElementById('lPass').value.trim();
+  if (!m || !p) { TOAST('⚠️ Remplissez tous les champs'); return; }
+  loggedIn = true;
+  TOAST('✓ Connexion réussie');
+  setTimeout(() => GO('profile'), 700);
+}
+
+function doRegister() {
+  const n = document.getElementById('rName').value.trim();
+  const m = document.getElementById('rMail').value.trim();
+  const p = document.getElementById('rPass').value.trim();
+  if (!n || !m || !p) { TOAST('⚠️ Remplissez tous les champs'); return; }
+  loggedIn = true;
+  TOAST('✓ Compte créé !');
+  setTimeout(() => GO('profile'), 700);
+}
+
+function setDens(v) {
+  ['calme','normal','bonde'].forEach(k => {
+    document.getElementById('d-'+k).classList.toggle('sel', k === v);
+  });
+}
+
+function setPrix(v) {
+  document.getElementById('pr-payant').classList.toggle('sel', v === 'payant');
+  document.getElementById('pr-gratuit').classList.toggle('sel', v === 'gratuit');
+}
+
+function updDist(el) {
+  const v = el.value;
+  document.getElementById('distMid').textContent = v + 'm';
+  const pct = ((v - 50) / 450) * 100;
+  el.style.background = `linear-gradient(to right,#4ECFB0 ${pct}%,rgba(255,255,255,.12) ${pct}%)`;
+}
+</script>
+</body>
+</html>
